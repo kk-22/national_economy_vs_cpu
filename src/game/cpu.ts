@@ -1,6 +1,6 @@
 import { ROUND_CARDS } from './constants'
 import { rngNext, updatePlayer, getPlayer, drawCards, workerCount, ALL_BUILDING_CARDS } from './primitives'
-import { constructBuilding, getConstructionDiscount } from './build'
+import { constructBuilding, getConstructionDiscount, getBuildTargetCards, getConsumptionDoublePayment } from './build'
 import type { GameState, HandCard, BuildingCard, CpuStrategy, Player } from './types'
 
 export const MCTS_SIMULATIONS = 10
@@ -147,15 +147,9 @@ export function cpuDiscardGain(state: GameState, playerId: number, discard: numb
 
 // ---- build ----
 
-export function cpuBuild(state: GameState, playerId: number, discount: number, drawAfter: number, strategy: CpuStrategy = 'random'): GameState {
+export function cpuBuild(state: GameState, playerId: number, discount: number, drawAfter: number, strategy: CpuStrategy = 'random', consumptionDouble = false): GameState {
   const player = getPlayer(state, playerId)
-  let buildable = player.hand.filter(c => {
-    if (c.kind !== 'building') return false
-    const def = ALL_BUILDING_CARDS[c.name]!
-    const selfDiscount = getConstructionDiscount(state, playerId, c.name)
-    const cost = Math.max(0, def.cost - discount - selfDiscount)
-    return player.hand.length - 1 >= cost
-  }) as (BuildingCard & { kind: 'building' })[]
+  let buildable = getBuildTargetCards(state, playerId, discount, consumptionDouble) as (BuildingCard & { kind: 'building' })[]
 
   if (buildable.length === 0) return state
 
@@ -198,7 +192,9 @@ export function cpuBuild(state: GameState, playerId: number, discount: number, d
   const def = ALL_BUILDING_CARDS[target.name]!
   const selfDiscount = getConstructionDiscount(state, playerId, target.name)
   const cost = Math.max(0, def.cost - discount - selfDiscount)
-  const payment = player.hand.filter(c => c.id !== target.id).slice(0, cost).map(c => c.id)
+  const payment = consumptionDouble
+    ? getConsumptionDoublePayment(player.hand, target.id, cost)
+    : player.hand.filter(c => c.id !== target.id).slice(0, cost).map(c => c.id)
   ;[s] = constructBuilding(s, playerId, target.id, payment, drawAfter)
   return s
 }

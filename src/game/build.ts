@@ -269,6 +269,22 @@ export function getBuildableCardsConsumptionDouble(state: GameState, playerId: n
   }) as (HandCard & { kind: 'building' })[]
 }
 
+// choose-build-target の選択候補（selectBuildTarget の受理条件と一致させる）
+export function getBuildTargetCards(state: GameState, playerId: number, discount: number, consumptionDouble?: boolean): (HandCard & { kind: 'building' })[] {
+  return consumptionDouble
+    ? getBuildableCardsConsumptionDouble(state, playerId)
+    : getBuildableCards(state, playerId, discount)
+}
+
+// モダニズム建設の自動支払い: 消費財（1枚=2コスト）を優先し、不足分を他の手札で補う
+export function getConsumptionDoublePayment(hand: HandCard[], targetId: string, cost: number): string[] {
+  const rest = hand.filter(c => c.id !== targetId)
+  const consumptionUsed = rest.filter(c => c.kind === 'consumption').slice(0, Math.ceil(cost / 2))
+  const remaining = Math.max(0, cost - consumptionUsed.length * 2)
+  const othersUsed = rest.filter(c => c.kind !== 'consumption').slice(0, remaining)
+  return [...consumptionUsed, ...othersUsed].map(c => c.id)
+}
+
 // 地球建設: 1棟目として選択可能な建物（他の建物と組み合わせて合計コストが払えるものが1枚以上ある）
 export function getBuildTwoFirstCards(state: GameState, playerId: number): (HandCard & { kind: 'building' })[] {
   const player = getPlayer(state, playerId)

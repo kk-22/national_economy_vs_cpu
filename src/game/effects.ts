@@ -389,8 +389,8 @@ export function applyEffect(state: GameState, playerId: number, effect: GameEffe
       const buildable = getBuildableCardsConsumptionDouble(state, playerId)
       if (buildable.length === 0) return state
       if (isCpu) {
-        // CPU は通常のビルド（消費財最適化なし）
-        return cpuBuild(state, playerId, 0, 0, strategy)
+        // CPU は消費財を優先して支払う
+        return cpuBuild(state, playerId, 0, 0, strategy, true)
       }
       return {
         ...state,

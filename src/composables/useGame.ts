@@ -14,7 +14,7 @@ import {
   selectBuildTarget, selectDoubleFirst, selectDoubleSecond,
   cancelBuildChoice, cancelBuildPayment, cancelDoublePayment,
   cancelBuildTwoPayment,
-  getBuildableCards, getFarmBuildableCards, getDoubleBuildableFirstCards,
+  getBuildTargetCards, getFarmBuildableCards, getDoubleBuildableFirstCards,
   getNoSellBuildableCards, getFreeBuildableCards,
   getBuildTwoFirstCards,
 } from '../game/build'
@@ -442,7 +442,7 @@ export function useGame() {
     if (!state.game) return []
     const pa = state.game.pendingAction
     if (!pa) return []
-    if (pa.kind === 'choose-build-target') return getBuildableCards(state.game, pa.playerId, pa.discount)
+    if (pa.kind === 'choose-build-target') return getBuildTargetCards(state.game, pa.playerId, pa.discount, pa.consumptionDouble)
     if (pa.kind === 'choose-farm-build') return getFarmBuildableCards(state.game, pa.playerId)
     if (pa.kind === 'choose-double-first' || pa.kind === 'choose-double-second') return getDoubleBuildableFirstCards(state.game, pa.playerId)
     if (pa.kind === 'choose-build-two-first') return getBuildTwoFirstCards(state.game, pa.playerId)

@@ -7,8 +7,8 @@ import type { CpuNoAutoResult } from './turns'
 import { cpuTakeTurnGreedy, cpuTakeTurnGreedyNoAuto } from './cpu-strategy-greedy'
 import { cpuTakeTurnDisruptiveNoAuto } from './cpu-strategy-disruptive'
 import {
-  getBuildableCards, getFarmBuildableCards, getFreeBuildableCards,
-  getNoSellBuildableCards, constructBuilding, getConstructionDiscount,
+  getBuildTargetCards, getFarmBuildableCards, getFreeBuildableCards,
+  getNoSellBuildableCards, constructBuilding, getConstructionDiscount, getConsumptionDoublePayment,
 } from './build'
 import { isGreedyBuildable } from './cpu'
 import type { GameState, HandCard } from './types'
@@ -63,7 +63,7 @@ function resolveBuildBranches(stateWithPending: GameState): GameState[] {
 
   switch (pa.kind) {
     case 'choose-build-target': {
-      let targets = getBuildableCards(stateWithPending, pa.playerId, pa.discount)
+      let targets = getBuildTargetCards(stateWithPending, pa.playerId, pa.discount, pa.consumptionDouble)
       const player = getPlayer(stateWithPending, pa.playerId)
       const availableAfter = player.workers.filter(w => !w.isTraining && w.placedAt === null).length
       // cpuBuild の greedy フィルタ（isGreedyBuildable）と一致させる
@@ -81,7 +81,9 @@ function resolveBuildBranches(stateWithPending: GameState): GameState[] {
         const selfDiscount = getConstructionDiscount(stateWithPending, pa.playerId, targetCard.name)
         const cost = Math.max(0, ALL_BUILDING_CARDS[targetCard.name]!.cost - pa.discount - selfDiscount)
         const playerNow = getPlayer(stateWithPending, pa.playerId)
-        const payment = playerNow.hand.filter(c => c.id !== targetCard.id).slice(0, cost).map(c => c.id)
+        const payment = pa.consumptionDouble
+          ? getConsumptionDoublePayment(playerNow.hand, targetCard.id, cost)
+          : playerNow.hand.filter(c => c.id !== targetCard.id).slice(0, cost).map(c => c.id)
         let s: GameState = { ...stateWithPending, pendingAction: null }
         ;[s] = constructBuilding(s, pa.playerId, targetCard.id, payment, pa.drawAfter)
         if (isGainVp) s = updatePlayer(s, pa.playerId, p => ({ ...p, victoryPoints: p.victoryPoints + 1 }))
